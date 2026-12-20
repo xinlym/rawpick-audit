@@ -5,8 +5,12 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextUtils;
+import android.text.style.StyleSpan;
+import static cn.mccv.rawpick.Studio.*;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
@@ -22,8 +26,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
-    private static final int INK = 0xff172e3a, MUTED = 0xff506473, TEAL = 0xff006c60,
-            LIGHT = 0xfff1f6f6, WHITE = Color.WHITE;
     private static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -31,7 +33,11 @@ public final class MainActivity extends Activity {
     private final Button[] choose = new Button[2], filters = new Button[3];
     private final TextView[] paths = new TextView[2], folders = new TextView[2];
     private Button start;
-    private TextView title, tag, languageLabel, status, summary, empty;
+    private TextView title, status, summary, empty;
+    private final TextView[] metrics = new TextView[4], counts = new TextView[4];
+    private final TextView[] full = new TextView[2];
+    private LinearLayout placeholder;
+    private Meter meter;
     private Spinner picker;
     private SharedPreferences settings;
     private Language choice, language;
@@ -60,28 +66,24 @@ public final class MainActivity extends Activity {
         return v;
     }
 
-    private GradientDrawable surface(int color) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(dp(10));
-        return drawable;
-    }
-
-    private Button button(View.OnClickListener click) {
+    private Button button(int fill, int edge, View.OnClickListener click) {
         Button b = new Button(this);
         b.setAllCaps(false);
-        b.setTextSize(15);
-        b.setTextColor(TEAL);
+        b.setTextSize(fill == TEAL ? 16 : 14);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(fill == TEAL ? WHITE : TEAL);
         b.setMinWidth(0);
         b.setMinimumWidth(0);
-        b.setMinHeight(dp(48));
-        b.setMinimumHeight(dp(48));
-        b.setPadding(dp(6), dp(6), dp(6), dp(6));
-        b.setBackground(surface(WHITE));
         b.setStateListAnimator(null);
+        b.setBackground(control(fill, dp(8), edge));
+        b.setPadding(dp(4), dp(6), dp(4), dp(6));
+        b.setMinHeight(dp(fill == TEAL ? 50 : 44));
+        b.setMinimumHeight(dp(fill == TEAL ? 50 : 44));
         b.setOnClickListener(click);
         return b;
     }
+
+    private LinearLayout.LayoutParams flex() { return new LinearLayout.LayoutParams(0, WRAP, 1); }
 
     private void add(LinearLayout parent, View view, int gap) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(MATCH, WRAP);
@@ -90,40 +92,69 @@ public final class MainActivity extends Activity {
     }
 
     private LinearLayout folder(int i) {
-        LinearLayout row = box(false), detail = box(true);
-        row.setBackground(surface(WHITE));
-        row.setPadding(dp(12), dp(6), dp(4), dp(6));
-        folders[i] = label("", 15, INK, true);
-        detail.addView(folders[i]);
-        paths[i] = label("", 13, MUTED, false);
-        HorizontalScrollView strip = new HorizontalScrollView(this);
-        strip.addView(paths[i], WRAP, WRAP);
-        detail.addView(strip, MATCH, WRAP);
-        row.addView(detail, new LinearLayout.LayoutParams(0, WRAP, 1));
-        choose[i] = button(v -> open(i));
-        row.addView(choose[i], dp(88), WRAP);
-        return row;
+        LinearLayout section = box(true), row = box(false), detail = box(true);
+        section.setPadding(dp(12), dp(10), dp(10), dp(10));
+        row.addView(new Symbol(this, i == 0 ? Mark.PHOTO : Mark.ARCHIVE), dp(22), dp(22));
+        detail.setMinimumHeight(dp(46));
+        folders[i] = label("", 12, MUTED, false);
+        paths[i] = label("", 15, INK, true);
+        paths[i].setSingleLine(true);
+        paths[i].setEllipsize(TextUtils.TruncateAt.START);
+        add(detail, folders[i], 0);
+        add(detail, paths[i], 2);
+        row.addView(detail, flex());
+        choose[i] = button(WHITE, LINE, v -> open(i));
+        row.addView(choose[i], dp(78), WRAP);
+        add(section, row, 0);
+        full[i] = label("", 13, MUTED, false);
+        full[i].setTextIsSelectable(true);
+        full[i].setVisibility(View.GONE);
+        add(section, full[i], 6);
+        detail.setBackground(control(WHITE, dp(6), 0));
+        detail.setPadding(dp(10), 0, dp(6), 0);
+        detail.setFocusable(true);
+        detail.setOnClickListener(v -> {
+            if (roots[i] == null) {
+                open(i);
+            } else {
+                full[i].setVisibility(full[i].getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+            }
+        });
+        return section;
     }
 
-    private LinearLayout languageBar() {
+    private LinearLayout heading() {
         LinearLayout bar = box(false);
-        bar.setBackground(surface(WHITE));
-        bar.setPadding(dp(12), 0, dp(4), 0);
-        languageLabel = label("", 14, INK, true);
-        bar.addView(languageLabel, new LinearLayout.LayoutParams(0, WRAP, 1));
+        bar.addView(new Symbol(this, Mark.BRAND), dp(34), dp(34));
+        title = label("", 22, INK, true);
+        title.setPadding(dp(10), 0, dp(4), 0);
+        bar.addView(title, flex());
         picker = new Spinner(this, Spinner.MODE_DROPDOWN);
-        picker.setMinimumHeight(dp(48));
+        picker.setBackground(control(WHITE, dp(9), LINE));
+        picker.setPadding(0, 0, 0, 0);
+        picker.setPaddingRelative(0, 0, 0, 0);
+        picker.setMinimumHeight(dp(44));
+        picker.setDropDownWidth(dp(184));
         picker.setAdapter(new ArrayAdapter<Language>(this, android.R.layout.simple_spinner_item, Language.values()) {
             @Override public View getView(int i, View recycled, ViewGroup parent) {
-                TextView item = recycled == null ? label("", 15, TEAL, false) : (TextView) recycled;
-                item.setMinHeight(dp(48));
-                item.setGravity(Gravity.CENTER_VERTICAL);
-                item.setPadding(dp(6), 0, dp(6), 0);
-                item.setText(getItem(i).label(language));
+                LinearLayout item = box(false);
+                item.setLayoutParams(new AbsListView.LayoutParams(MATCH, WRAP));
+                item.setMinimumHeight(dp(44));
+                item.setPadding(dp(10), 0, dp(8), 0);
+                TextView text = label(getItem(i).compact(language), 14, INK, true);
+                text.setMaxLines(1);
+                text.setAutoSizeTextTypeUniformWithConfiguration(9, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+                item.addView(text, flex());
+                item.addView(new Symbol(MainActivity.this, Mark.DOWN), dp(16), dp(16));
                 return item;
             }
             @Override public View getDropDownView(int i, View recycled, ViewGroup parent) {
-                return getView(i, recycled, parent);
+                TextView option = label(getItem(i).label(language), 15, INK, false);
+                option.setMinHeight(dp(48));
+                option.setGravity(Gravity.CENTER_VERTICAL);
+                option.setPadding(dp(12), dp(6), dp(12), dp(6));
+                if (choice == getItem(i)) option.setBackgroundColor(MINT);
+                return option;
             }
         });
         picker.setSelection(choice.ordinal());
@@ -137,7 +168,7 @@ public final class MainActivity extends Activity {
                 translate();
             }
         });
-        bar.addView(picker, new LinearLayout.LayoutParams(0, WRAP, 2));
+        bar.addView(picker, dp(114), WRAP);
         return bar;
     }
 
@@ -146,10 +177,12 @@ public final class MainActivity extends Activity {
         settings = getSharedPreferences("rawpick", MODE_PRIVATE);
         choice = Language.load(settings.getString("language", null));
         language = choice.resolve(getResources().getConfiguration().getLocales().get(0));
-        getWindow().setStatusBarColor(LIGHT);
+        getWindow().setStatusBarColor(PAPER);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         list = new ListView(this);
-        list.setBackgroundColor(LIGHT);
+        list.setBackgroundColor(PAPER);
+        list.setItemsCanFocus(true);
+        list.setSelector(android.R.color.transparent);
         // Keep the scrollable header and last row clear of Android 15 system bars.
         list.setOnApplyWindowInsetsListener((view, insets) -> {
             view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
@@ -157,36 +190,68 @@ public final class MainActivity extends Activity {
             return insets;
         });
         list.setDivider(null);
-        list.setDividerHeight(dp(4));
+        list.setDividerHeight(0);
         LinearLayout header = box(true);
-        header.setPadding(dp(14), dp(12), dp(14), dp(4));
-        title = label("", 25, INK, true);
-        tag = label("", 13, MUTED, false);
-        add(header, title, 0);
-        add(header, tag, 2);
-        add(header, languageBar(), 10);
-        add(header, folder(0), 10);
-        add(header, folder(1), 8);
-        start = button(v -> scan());
-        start.setTextColor(WHITE);
-        start.setBackground(surface(TEAL));
+        header.setPadding(dp(14), dp(10), dp(14), dp(10));
+        add(header, heading(), 0);
+        LinearLayout sources = box(true);
+        sources.setBackground(surface(WHITE, dp(12), LINE));
+        add(sources, folder(0), 0);
+        View divider = new View(this);
+        divider.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams rule = new LinearLayout.LayoutParams(MATCH, 1);
+        rule.leftMargin = dp(44);
+        rule.rightMargin = dp(12);
+        sources.addView(divider, rule);
+        add(sources, folder(1), 0);
+        add(header, sources, 14);
+        start = button(TEAL, 0, v -> scan());
         add(header, start, 12);
-        status = label("", 14, MUTED, false);
-        add(header, status, 10);
-        summary = label("", 15, INK, true);
-        add(header, summary, 16);
+        status = label("", 13, MUTED, false);
+        add(header, status, 7);
+        summary = label("", 18, INK, true);
+        add(header, summary, 18);
+        LinearLayout statistics = box(true), columns = box(false);
+        statistics.setBackground(surface(WHITE, dp(12), LINE));
+        statistics.setPadding(dp(8), dp(12), dp(8), dp(12));
+        for (int i = 0; i < 4; i++) {
+            LinearLayout column = box(true);
+            metrics[i] = label("", 12, MUTED, false);
+            counts[i] = label("", 22, i == 0 ? INK : STATUS[i - 1], true);
+            metrics[i].setGravity(Gravity.CENTER);
+            counts[i].setGravity(Gravity.CENTER);
+            counts[i].setMaxLines(1);
+            counts[i].setAutoSizeTextTypeUniformWithConfiguration(10, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            add(column, metrics[i], 0);
+            add(column, counts[i], 1);
+            columns.addView(column, flex());
+        }
+        add(statistics, columns, 0);
+        meter = new Meter(this);
+        meter.setBackground(surface(TRACK, dp(3), 0));
+        meter.setClipToOutline(true);
+        LinearLayout.LayoutParams track = new LinearLayout.LayoutParams(MATCH, dp(5));
+        track.setMargins(dp(6), dp(9), dp(6), 0);
+        statistics.addView(meter, track);
+        add(header, statistics, 8);
         LinearLayout bar = box(false);
+        bar.setPadding(dp(3), dp(3), dp(3), dp(3));
+        bar.setBackground(surface(0xffe6e7e1, dp(10), LINE));
         for (int i = 0; i < filters.length; i++) {
             final int index = i;
-            filters[i] = button(v -> filter(index));
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, WRAP, 1);
-            if (i != 0) p.leftMargin = dp(6);
-            bar.addView(filters[i], p);
+            filters[i] = button(Color.TRANSPARENT, 0, v -> filter(index));
+            bar.addView(filters[i], flex());
         }
         add(header, bar, 10);
-        empty = label("", 14, MUTED, false);
+        placeholder = box(true);
+        placeholder.setGravity(Gravity.CENTER);
+        placeholder.setPadding(0, dp(24), 0, dp(24));
+        placeholder.setBackground(surface(WHITE, dp(12), LINE));
+        placeholder.addView(new Symbol(this, Mark.EMPTY), dp(44), dp(44));
+        empty = label("", 15, MUTED, true);
         empty.setGravity(Gravity.CENTER);
-        add(header, empty, 20);
+        add(placeholder, empty, 10);
+        add(header, placeholder, 10);
         list.addHeaderView(header, null, false);
         list.setAdapter(adapter);
         setContentView(list);
@@ -209,19 +274,18 @@ public final class MainActivity extends Activity {
         language = choice.resolve(getResources().getConfiguration().getLocales().get(0));
         title.setText(language.text(Key.TITLE));
         setTitle(title.getText());
-        tag.setText(language.text(Key.TAG));
-        languageLabel.setText(language.text(Key.LANGUAGE));
-        picker.setContentDescription(languageLabel.getText());
+        picker.setContentDescription(language.text(Key.LANGUAGE) + ": " + choice.label(language));
         ((BaseAdapter) picker.getAdapter()).notifyDataSetChanged();
         for (int i = 0; i < choose.length; i++) {
             folders[i].setText(language.folder(i));
             choose[i].setText(language.text(Key.CHOOSE));
             choose[i].setContentDescription(language.text(Key.CHOOSE) + " · " + language.folder(i));
             if (roots[i] == null) paths[i].setText(language.text(Key.UNSET));
+            paths[i].setTextColor(roots[i] == null ? MUTED : INK);
         }
         for (int i = 0; i < filters.length; i++) filters[i].setText(language.filter(i));
         updateStatus();
-        empty.setText(language.empty(currentFilter));
+        empty.setText(busy ? language.text(Key.BUSY) : language.empty(currentFilter));
         adapter.notifyDataSetChanged();
     }
 
@@ -240,7 +304,12 @@ public final class MainActivity extends Activity {
         String id = DocumentsContract.getTreeDocumentId(uri);
         if (id == null || id.isEmpty()) throw new IllegalArgumentException();
         roots[i] = uri;
-        paths[i].setText(id);
+        int cut = Math.max(id.lastIndexOf('/'), id.indexOf(':'));
+        paths[i].setText(cut + 1 < id.length() ? id.substring(cut + 1) : id);
+        paths[i].setTextColor(INK);
+        paths[i].setTooltipText(id);
+        full[i].setText(id);
+        full[i].setVisibility(View.GONE);
     }
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
@@ -251,6 +320,9 @@ public final class MainActivity extends Activity {
             refresh(null, ready() ? Key.SELECTED : Key.READY);
         } catch (RuntimeException e) {
             roots[code] = null;
+            full[code].setVisibility(View.GONE);
+            paths[code].setTooltipText(null);
+            paths[code].setTextColor(MUTED);
             paths[code].setText(language.text(Key.UNSET));
             refresh(null, Key.FAILED);
         }
@@ -281,7 +353,13 @@ public final class MainActivity extends Activity {
 
     private void updateStatus() {
         status.setText(language.text(message));
-        summary.setText(report == null ? language.text(Key.RESULTS) : language.summary(report));
+        summary.setText(language.text(Key.RESULTS));
+        for (int i = 0; i < counts.length; i++) {
+            metrics[i].setText(language.metric(i));
+            counts[i].setText(String.valueOf(report == null ? 0 : report.count(i)));
+        }
+        meter.report = report;
+        meter.invalidate();
         start.setText(language.text(busy ? Key.BUSY : Key.START));
     }
 
@@ -294,6 +372,7 @@ public final class MainActivity extends Activity {
         start.setEnabled(!busy && ready());
         start.setAlpha(start.isEnabled() ? 1f : .55f);
         filter(0);
+        list.setSelection(0);
     }
 
     private void filter(int which) {
@@ -301,13 +380,12 @@ public final class MainActivity extends Activity {
         for (int i = 0; i < filters.length; i++) {
             filters[i].setEnabled(report != null);
             filters[i].setSelected(i == which);
-            filters[i].setBackground(surface(i == which ? 0xffcdece6 : WHITE));
+            filters[i].setTextColor(i == which ? TEAL : MUTED);
         }
         adapter.rows = report == null ? Collections.emptyList() : report.filtered(which);
-        empty.setText(language.empty(which));
-        empty.setVisibility(adapter.rows.isEmpty() ? View.VISIBLE : View.GONE);
+        empty.setText(busy ? language.text(Key.BUSY) : language.empty(which));
+        placeholder.setVisibility(adapter.rows.isEmpty() ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
-        list.setSelection(0);
     }
 
     private final class Rows extends BaseAdapter {
@@ -318,13 +396,51 @@ public final class MainActivity extends Activity {
         public boolean isEnabled(int i) { return false; }
         public boolean areAllItemsEnabled() { return false; }
         public View getView(int i, View recycled, ViewGroup parent) {
-            TextView cell = recycled == null ? label("", 15, INK, false) : (TextView) recycled;
-            cell.setBackgroundColor(WHITE);
-            cell.setPadding(dp(18), dp(12), dp(18), dp(12));
-            Audit.Row row = getItem(i);
-            cell.setTextColor(row.kind() == 1 ? 0xffac3535 : row.kind() == 2 ? 0xff905006 : TEAL);
-            cell.setText(language.row(row));
+            ResultCell cell = recycled == null ? new ResultCell() : (ResultCell) recycled;
+            cell.bind(getItem(i));
             return cell;
+        }
+    }
+
+    private final class ResultCell extends LinearLayout {
+        private final TextView file = label("", 16, INK, true);
+        private final TextView badge = label("", 12, TEAL, true);
+        private final TextView folder = label("", 12, MUTED, false);
+        private final LinearLayout details = box(true);
+
+        ResultCell() {
+            super(MainActivity.this);
+            setOrientation(VERTICAL);
+            setPadding(dp(14), 0, dp(14), dp(7));
+            LinearLayout card = box(true), top = box(false);
+            card.setPadding(dp(13), dp(12), dp(13), dp(12));
+            card.setBackground(surface(WHITE, dp(11), LINE));
+            file.setPadding(0, 0, dp(8), 0);
+            top.addView(file, flex());
+            badge.setPadding(dp(8), dp(4), dp(8), dp(4));
+            badge.setMaxWidth(dp(112));
+            top.addView(badge, WRAP, WRAP);
+            add(card, top, 0);
+            add(card, folder, 2);
+            add(card, details, 0);
+            add(this, card, 0);
+        }
+
+        void bind(Audit.Row row) {
+            file.setText(row.filename());
+            folder.setText(row.parent());
+            folder.setVisibility(row.parent().isEmpty() ? GONE : VISIBLE);
+            badge.setText(language.badge(row));
+            badge.setTextColor(STATUS[row.kind()]);
+            badge.setBackground(surface(TINT[row.kind()], dp(6), 0));
+            while (details.getChildCount() > row.paths.size()) details.removeViewAt(details.getChildCount() - 1);
+            for (int i = 0; i < row.paths.size(); i++) {
+                if (i == details.getChildCount()) add(details, label("", 14, MUTED, false), 5);
+                SpannableString line = new SpannableString(row.candidate(i));
+                if (row.emphasis(i) < line.length()) line.setSpan(new StyleSpan(Typeface.BOLD),
+                        row.emphasis(i), line.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                ((TextView) details.getChildAt(i)).setText(line);
+            }
         }
     }
 

@@ -52,6 +52,8 @@ public enum Language {
         TITLE("RawPick", "原片核对", "原片核對", "原版照合"),
         LANGUAGE("Language", "语言", "語言", "言語"),
         SYSTEM("System default", "跟随系统", "跟隨系統", "システム設定"),
+        AUTO_LABEL("Auto", "自动", "自動", "自動"),
+        FOLDERS("Folders", "文件夹", "資料夾", "フォルダ"),
         TAG("File names only · Read-only", "仅核对文件名 · 只读", "僅核對檔名 · 唯讀", "ファイル名のみ · 読み取り専用"),
         PICKS("JPEG picks", "选片 · JPEG", "選片 · JPEG", "選択済み JPEG"),
         ARCHIVE("RAW archive", "原片 · RAW", "原片 · RAW", "RAW の保存先"),
@@ -73,7 +75,7 @@ public enum Language {
         ORIGINAL("RAW", "原片", "原片", "原本"),
         MISSING("Missing", "缺失", "缺失", "未検出"),
         MULTIPLE("Multiple", "重名", "重名", "重複"),
-        EMPTY("Results will appear here.", "核对后将在这里显示结果", "核對結果會顯示在這裡", "ここに照合結果が表示されます。"),
+        EMPTY("Ready for your picks", "等待核对", "等待核對", "照合待ち"),
         NONE_MISSING("No missing files.", "没有缺失项", "沒有缺失項目", "未検出の項目はありません。"),
         NONE_MULTIPLE("No multiple matches.", "没有重名项", "沒有重名項目", "重複する項目はありません。"),
         FAILED("Scan failed. Check access or choose another folder.", "无法完整读取，请检查权限或重选文件夹。",
@@ -105,6 +107,11 @@ public enum Language {
     }
 
     public String label(Language resolved) { return this == AUTO ? resolved.text(Key.SYSTEM) : name; }
+    public String compact(Language resolved) { return this == AUTO ? resolved.text(Key.AUTO_LABEL) : name; }
+    public String metric(int index) {
+        return index == 0 ? text(Key.TOTAL) : index == 1 ? text(Key.MATCHED) : filter(index - 1);
+    }
+    public String badge(Audit.Row row) { return metric(row.kind() + 1); }
     public String folder(int slot) { return text(slot == 0 ? Key.PICKS : Key.ARCHIVE); }
     public String filter(int index) { return text(index == 0 ? Key.ALL : index == 1 ? Key.MISSING : Key.MULTIPLE); }
     public String empty(int index) { return text(index == 0 ? Key.EMPTY : index == 1 ? Key.NONE_MISSING : Key.NONE_MULTIPLE); }
@@ -112,15 +119,6 @@ public enum Language {
     public String summary(Audit.Report r) {
         return text(Key.TOTAL) + " " + r.rows.size() + "   " + text(Key.MATCHED) + " " + r.unique
                 + "   " + filter(1) + " " + r.missing + "   " + filter(2) + " " + r.ambiguous;
-    }
-
-    public String row(Audit.Row row) {
-        if (row.kind() == 0) return text(Key.MATCHED) + "    " + row.pick + "\n" + text(Key.ORIGINAL) + "    " + row.paths.get(0);
-        if (row.kind() == 1) return filter(1) + "    " + row.pick;
-        StringBuilder s = new StringBuilder(filter(2)).append("    ").append(row.pick);
-        for (int i = 0; i < row.paths.size(); i++)
-            s.append("\n  •  ").append(row.paths.get(i)).append("  [").append(row.hints.get(i)).append(']');
-        return s.toString();
     }
 
     public static final class Failure extends IOException {

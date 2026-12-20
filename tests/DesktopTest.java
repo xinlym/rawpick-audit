@@ -92,6 +92,9 @@ public class DesktopTest {
                 app.language.setSelectedItem(Language.EN);
                 check(app.start.getText().equals("Check files"), "English");
                 check(!app.start.isEnabled(), "initial state");
+                check(app.empty.isShowing() && app.empty.getIcon() != null, "illustrated empty state");
+                check(app.start.getLocationOnScreen().x + app.start.getWidth() <
+                        app.filters[0].getLocationOnScreen().x, "two separate work areas");
                 check(app.start.getHeight() >= 44 && app.choose[0].getHeight() >= 44 &&
                         app.filters[1].getHeight() >= 44 && app.language.getHeight() >= 44, "control size");
             });
@@ -100,9 +103,14 @@ public class DesktopTest {
             runAudit();
             SwingUtilities.invokeAndWait(() -> {
                 check(app.results.getModel().getSize() == 3, "all");
-                check(app.summary.getText().contains("Matched 1   Missing 1   Multiple 1"), "summary");
+                check(app.leaves[0].getText().equals("Picks") && app.leaves[1].getText().equals("Archive"), "folder ends");
+                check(app.counts[0].getText().equals("3"), "total");
+                for (int i = 1; i < 4; i++) check(app.counts[i].getText().equals("1"), "count");
+                Rectangle before = app.filters[2].getBounds();
                 for (int i : new int[]{1, 2}) {
                     app.filters[i].doClick();
+                    app.validate();
+                    check(app.filters[i].isSelected() && app.filters[2].getBounds().equals(before), "stable segments");
                     check(app.results.getModel().getSize() == 1 &&
                           app.results.getModel().getElementAt(0).kind() == i, "filter");
                 }
@@ -111,9 +119,15 @@ public class DesktopTest {
                     check(app.filters[2].getText().equals(lang.filter(2)), "translated filter");
                     check(app.status.getText().equals(lang.text(Language.Key.REVIEW)), "translated status");
                     check(app.results.getModel().getSize() == 1, "filter retained");
-                    JTextArea cell = (JTextArea) app.results.getCellRenderer().getListCellRendererComponent(
+                    Studio.ResultCell cell = (Studio.ResultCell) app.results.getCellRenderer().getListCellRendererComponent(
                             app.results, app.results.getModel().getElementAt(0), 0, false, false);
-                    check(cell.getText().startsWith(lang.filter(2)) && cell.getText().contains("Card B/"), "rows");
+                    check(cell.badge.getText().equals(lang.filter(2)), "translated badge");
+                    check(cell.filename.getText().equals("Sunset.jpg"), "file title");
+                    check(cell.details.getComponentCount() == 2, "one line per candidate");
+                    JPanel first = (JPanel) cell.details.getComponent(0);
+                    JLabel prefix = (JLabel) first.getComponent(0), hint = (JLabel) first.getComponent(1);
+                    check((prefix.getText() + hint.getText()).equals("Card A/Sunset.cr3") &&
+                            hint.getFont().isBold(), "one path with distinguishing suffix emphasized");
                     check(Language.read(setting) == lang, "saved language");
                 }
                 app.filters[0].doClick();
@@ -126,7 +140,8 @@ public class DesktopTest {
                 ImageIO.write(shot, "png", new File(args[0]));
             }
             pick(0, empty);
-            SwingUtilities.invokeAndWait(() -> check(app.results.getModel().getSize() == 0, "stale rows"));
+            SwingUtilities.invokeAndWait(() -> check(app.results.getModel().getSize() == 0 &&
+                    app.counts[0].getText().equals("0"), "stale rows or statistics"));
             runAudit();
             SwingUtilities.invokeAndWait(() -> {
                 check(app.status.getText().contains("No JPEG"), "empty");
@@ -138,6 +153,15 @@ public class DesktopTest {
             pick(0, picks);
             runAudit();
             SwingUtilities.invokeAndWait(() -> check(app.results.getModel().getSize() == 3, "recovery"));
+            pick(1, empty);
+            runAudit();
+            SwingUtilities.invokeAndWait(() -> {
+                app.filters[2].doClick();
+                check(app.empty.isShowing() && app.empty.getText().equals(Language.EN.empty(2)), "empty filter");
+                check(app.counts[2].getText().equals("3"), "filter retained overall counts");
+                app.filters[0].doClick();
+                check(app.results.isShowing() && app.results.getModel().getSize() == 3, "restore results");
+            });
             System.out.println("DesktopTest OK");
         } finally {
             SwingUtilities.invokeAndWait(() -> { for (Window w : Window.getWindows()) w.dispose(); });

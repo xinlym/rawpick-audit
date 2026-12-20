@@ -60,16 +60,19 @@ public class LanguageTest {
             eq(missing[i], lang.filter(1));
             eq(multiple[i], lang.filter(2));
             eq(true, lang.summary(r).contains(missing[i] + " 1"));
-            eq(true, lang.row(r.rows.get(0)).contains("a.nef"));
-            eq(true, lang.row(r.rows.get(1)).startsWith(missing[i]));
-            eq(true, lang.row(r.rows.get(2)).startsWith(multiple[i]));
-            eq(true, lang.row(r.rows.get(2)).contains("[./c.cr3]"));
+            eq(lang.text(Key.MATCHED), lang.badge(r.rows.get(0)));
+            eq(missing[i], lang.badge(r.rows.get(1)));
+            eq(multiple[i], lang.badge(r.rows.get(2)));
+            eq(lang.text(Key.TOTAL), lang.metric(0));
+            eq(multiple[i], lang.metric(3));
             eq(true, lang.text(Key.NO_JPEG).contains("JPEG"));
             i++;
         }
         eq(Key.FAILED, Language.error(new SecurityException("system message")));
         eq(Key.LOOP, Language.error(new Language.Failure(Key.LOOP)));
         eq("System default", AUTO.label(EN));
+        eq("Auto", AUTO.compact(EN));
+        eq("日本語", JA.compact(EN));
         System.out.println("LanguageTest OK");
     }
 }

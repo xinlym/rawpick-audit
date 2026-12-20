@@ -61,11 +61,27 @@ public final class Audit {
         }
 
         public int kind() { return paths.isEmpty() ? 1 : paths.size() == 1 ? 0 : 2; }
+
+        public String filename() { return pick.substring(pick.lastIndexOf('/') + 1); }
+        public String parent() { return pick.substring(0, Math.max(0, pick.lastIndexOf('/'))); }
+
+        // Highlight the distinguishing suffix in place; keep the root anchor when needed.
+        public String candidate(int i) {
+            return !hints.isEmpty() && hints.get(i).startsWith("./") ? hints.get(i) : paths.get(i);
+        }
+
+        public int emphasis(int i) {
+            return candidate(i).length() - (hints.isEmpty() ? 0 : hints.get(i).length());
+        }
     }
 
     public static final class Report {
         public final List<Row> rows = new ArrayList<>();
         public int unique, missing, ambiguous;
+
+        public int count(int metric) {
+            return metric == 0 ? rows.size() : metric == 1 ? unique : metric == 2 ? missing : ambiguous;
+        }
 
         public List<Row> filtered(int filter) {
             if (filter == 0) return rows;

@@ -69,6 +69,21 @@ public class AuditTest {
         eq(1, r.unique);
         eq(1, r.ambiguous);
         eq(1, r.missing);
+        eq(3, r.count(0));
+        for (int i = 1; i <= 3; i++) eq(1, r.count(i));
+        Audit.Row detail = Audit.check(Arrays.asList("旅程/day/x.jpg"), Arrays.asList(
+                "x.nef", "day/x.nef", "card/night/x.nef")).rows.get(0);
+        eq("x.jpg", detail.filename());
+        eq("旅程/day", detail.parent());
+        eq("card/night/x.nef", detail.candidate(0));
+        eq(5, detail.emphasis(0));
+        eq("day/x.nef", detail.candidate(1));
+        eq(0, detail.emphasis(1));
+        eq("./x.nef", detail.candidate(2));
+        eq(0, detail.emphasis(2));
+        eq("", r.rows.get(0).parent());
+        eq("a.nef", r.rows.get(0).candidate(0));
+        eq(5, r.rows.get(0).emphasis(0));
         System.out.println("AuditTest OK");
     }
 }

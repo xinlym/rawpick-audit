@@ -1,4 +1,4 @@
-# RawPick · 原片核对 v2.1.0
+# RawPick · 原片核对 v2.2.0
 
 Find the RAW originals for your JPEG picks. When memory cards reuse file numbers, RawPick lists every candidate instead of guessing. It checks names only. It never opens, copies, moves or changes your photos.
 
@@ -8,10 +8,10 @@ Find the RAW originals for your JPEG picks. When memory cards reuse file numbers
 
 | Platform / 系统 | Download / 下载 | Open / 打开方式 |
 | --- | --- | --- |
-| Windows x64 | [RawPick-Windows-x64.zip](https://github.com/xinlym/rawpick-audit/releases/download/v2.1.0/RawPick-Windows-x64.zip) | Extract all, double-click `RawPick.exe` / 完整解压，双击启动 |
-| macOS 12+ · Apple Silicon / Apple 芯片 | [RawPick-macOS-arm64.zip](https://github.com/xinlym/rawpick-audit/releases/download/v2.1.0/RawPick-macOS-arm64.zip) | Unzip, open `RawPick.app` / 解压后打开 |
-| macOS 12+ · Intel | [RawPick-macOS-x64.zip](https://github.com/xinlym/rawpick-audit/releases/download/v2.1.0/RawPick-macOS-x64.zip) | Unzip, open `RawPick.app` / 解压后打开 |
-| Android 8.0+ / 安卓 8.0 及以上 | [RawPick-Android.apk](https://github.com/xinlym/rawpick-audit/releases/download/v2.1.0/RawPick-Android.apk) | Follow the installer prompts / 按系统提示安装 |
+| Windows x64 | [RawPick-Windows-x64.zip](https://github.com/xinlym/rawpick-audit/releases/download/v2.2.0/RawPick-Windows-x64.zip) | Extract all, double-click `RawPick.exe` / 完整解压，双击启动 |
+| macOS 12+ · Apple Silicon / Apple 芯片 | [RawPick-macOS-arm64.zip](https://github.com/xinlym/rawpick-audit/releases/download/v2.2.0/RawPick-macOS-arm64.zip) | Unzip, open `RawPick.app` / 解压后打开 |
+| macOS 12+ · Intel | [RawPick-macOS-x64.zip](https://github.com/xinlym/rawpick-audit/releases/download/v2.2.0/RawPick-macOS-x64.zip) | Unzip, open `RawPick.app` / 解压后打开 |
+| Android 8.0+ / 安卓 8.0 及以上 | [RawPick-Android.apk](https://github.com/xinlym/rawpick-audit/releases/download/v2.2.0/RawPick-Android.apk) | Follow the installer prompts / 按系统提示安装 |
 
 Keep the bundled runtime with the launcher. The desktop builds have no commercial code signature and the Mac app is not notarized by Apple. If Windows or macOS warns or blocks startup, verify the source. Do not disable system protections.
 
@@ -40,9 +40,13 @@ Eclipse Temurin JRE 17.0.21.1+2 · Licenses / 许可证：Windows `runtime/legal
   <img src="docs/android.png" width="32%" alt="原片核对安卓版截图">
 </p>
 
-One match means one candidate by filename, not necessarily the same photo. **Missing** means no supported RAW was found. **Multiple** lists all candidates, with each shortest distinguishing path suffix in brackets. `./` anchors a path to the archive root. Avoid changing folders while scanning.
+On desktop, choose folders on the left and review results on the right. Hover over a folder for its full path. On Android, tap the folder name to expand the full path or document ID. Counts and the proportion bar cover all picks, even when filtering.
 
-**匹配**表示只有一个同名候选，并不保证画面相同。**缺失**表示找不到支持的同名 RAW。**重名**时不会代选，方括号中显示能区分每个候选的最短路径末尾，`./` 表示从归档根目录开始。核对期间请不要改动目录。
+桌面版在左侧选文件夹，右侧查看结果。悬停在文件夹名上可查看完整路径。安卓版点按目录名可展开完整路径或文档 ID。筛选只改变列表，计数和比例条始终统计全部选片。
+
+One match means one candidate by filename, not necessarily the same photo. **Missing** means no supported RAW was found. **Multiple** lists each candidate once, with the shortest distinguishing suffix in bold. `./` anchors a path to the archive root. Avoid changing folders while scanning.
+
+**匹配**表示只有一个同名候选，并不保证画面相同。**缺失**表示找不到支持的同名 RAW。**重名**时不代选，每条候选路径只显示一次，加粗部分是足以区分候选的最短路径末尾，`./` 表示从归档根目录开始。核对期间请不要改动目录。
 
 Android uses the system folder picker and requests no network or storage permissions. Select a local subfolder. Android 11+ may block storage roots, the Downloads root, `Android/data` and `Android/obb`. RawPick can only check entries listed by the file provider. If loading is incomplete or access expires, wait and retry or select the folder again.
 
