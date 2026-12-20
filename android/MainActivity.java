@@ -2,6 +2,8 @@ package cn.mccv.rawpick;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -12,6 +14,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
+import cn.mccv.rawpick.Language.Key;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
@@ -26,9 +29,14 @@ public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final Uri[] roots = new Uri[2];
     private final Button[] choose = new Button[2], filters = new Button[3];
-    private final TextView[] paths = new TextView[2];
+    private final TextView[] paths = new TextView[2], folders = new TextView[2];
     private Button start;
-    private TextView status, summary, empty;
+    private TextView title, tag, languageLabel, status, summary, empty;
+    private Spinner picker;
+    private SharedPreferences settings;
+    private Language choice, language;
+    private Key message;
+    private int currentFilter;
     private ListView list;
     private final Rows adapter = new Rows();
     private Audit.Report report;
@@ -59,9 +67,8 @@ public final class MainActivity extends Activity {
         return drawable;
     }
 
-    private Button button(String title, View.OnClickListener click) {
+    private Button button(View.OnClickListener click) {
         Button b = new Button(this);
-        b.setText(title);
         b.setAllCaps(false);
         b.setTextSize(15);
         b.setTextColor(TEAL);
@@ -82,24 +89,63 @@ public final class MainActivity extends Activity {
         parent.addView(view, p);
     }
 
-    private LinearLayout folder(int i, String name) {
+    private LinearLayout folder(int i) {
         LinearLayout row = box(false), detail = box(true);
         row.setBackground(surface(WHITE));
         row.setPadding(dp(12), dp(6), dp(4), dp(6));
-        detail.addView(label(name, 15, INK, true));
-        paths[i] = label("尚未选择", 13, MUTED, false);
+        folders[i] = label("", 15, INK, true);
+        detail.addView(folders[i]);
+        paths[i] = label("", 13, MUTED, false);
         HorizontalScrollView strip = new HorizontalScrollView(this);
         strip.addView(paths[i], WRAP, WRAP);
         detail.addView(strip, MATCH, WRAP);
         row.addView(detail, new LinearLayout.LayoutParams(0, WRAP, 1));
-        choose[i] = button("选择", v -> open(i));
-        choose[i].setContentDescription("选择" + name);
-        row.addView(choose[i], dp(76), WRAP);
+        choose[i] = button(v -> open(i));
+        row.addView(choose[i], dp(88), WRAP);
         return row;
+    }
+
+    private LinearLayout languageBar() {
+        LinearLayout bar = box(false);
+        bar.setBackground(surface(WHITE));
+        bar.setPadding(dp(12), 0, dp(4), 0);
+        languageLabel = label("", 14, INK, true);
+        bar.addView(languageLabel, new LinearLayout.LayoutParams(0, WRAP, 1));
+        picker = new Spinner(this, Spinner.MODE_DROPDOWN);
+        picker.setMinimumHeight(dp(48));
+        picker.setAdapter(new ArrayAdapter<Language>(this, android.R.layout.simple_spinner_item, Language.values()) {
+            @Override public View getView(int i, View recycled, ViewGroup parent) {
+                TextView item = recycled == null ? label("", 15, TEAL, false) : (TextView) recycled;
+                item.setMinHeight(dp(48));
+                item.setGravity(Gravity.CENTER_VERTICAL);
+                item.setPadding(dp(6), 0, dp(6), 0);
+                item.setText(getItem(i).label(language));
+                return item;
+            }
+            @Override public View getDropDownView(int i, View recycled, ViewGroup parent) {
+                return getView(i, recycled, parent);
+            }
+        });
+        picker.setSelection(choice.ordinal());
+        picker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onNothingSelected(AdapterView<?> parent) { }
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                Language selected = (Language) parent.getItemAtPosition(position);
+                if (choice == selected) return;
+                choice = selected;
+                settings.edit().putString("language", choice.code).apply();
+                translate();
+            }
+        });
+        bar.addView(picker, new LinearLayout.LayoutParams(0, WRAP, 2));
+        return bar;
     }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        settings = getSharedPreferences("rawpick", MODE_PRIVATE);
+        choice = Language.load(settings.getString("language", null));
+        language = choice.resolve(getResources().getConfiguration().getLocales().get(0));
         getWindow().setStatusBarColor(LIGHT);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         list = new ListView(this);
@@ -114,11 +160,14 @@ public final class MainActivity extends Activity {
         list.setDividerHeight(dp(4));
         LinearLayout header = box(true);
         header.setPadding(dp(14), dp(12), dp(14), dp(4));
-        add(header, label("原片核对", 25, INK, true), 0);
-        add(header, label("仅核对文件名  /  本地只读", 13, MUTED, false), 2);
-        add(header, folder(0, "选片 · JPEG"), 14);
-        add(header, folder(1, "原片 · RAW"), 8);
-        start = button("开始核对", v -> scan());
+        title = label("", 25, INK, true);
+        tag = label("", 13, MUTED, false);
+        add(header, title, 0);
+        add(header, tag, 2);
+        add(header, languageBar(), 10);
+        add(header, folder(0), 10);
+        add(header, folder(1), 8);
+        start = button(v -> scan());
         start.setTextColor(WHITE);
         start.setBackground(surface(TEAL));
         add(header, start, 12);
@@ -129,7 +178,7 @@ public final class MainActivity extends Activity {
         LinearLayout bar = box(false);
         for (int i = 0; i < filters.length; i++) {
             final int index = i;
-            filters[i] = button(Audit.FILTERS[i], v -> filter(index));
+            filters[i] = button(v -> filter(index));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, WRAP, 1);
             if (i != 0) p.leftMargin = dp(6);
             bar.addView(filters[i], p);
@@ -147,7 +196,33 @@ public final class MainActivity extends Activity {
                 if (value != null) setRoot(i, Uri.parse(value));
             }
         }
-        refresh(null, ready() ? "已选择两个文件夹，可以开始核对。" : Audit.READY, false);
+        refresh(null, ready() ? Key.SELECTED : Key.READY);
+        translate();
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        translate();
+    }
+
+    private void translate() {
+        language = choice.resolve(getResources().getConfiguration().getLocales().get(0));
+        title.setText(language.text(Key.TITLE));
+        setTitle(title.getText());
+        tag.setText(language.text(Key.TAG));
+        languageLabel.setText(language.text(Key.LANGUAGE));
+        picker.setContentDescription(languageLabel.getText());
+        ((BaseAdapter) picker.getAdapter()).notifyDataSetChanged();
+        for (int i = 0; i < choose.length; i++) {
+            folders[i].setText(language.folder(i));
+            choose[i].setText(language.text(Key.CHOOSE));
+            choose[i].setContentDescription(language.text(Key.CHOOSE) + " · " + language.folder(i));
+            if (roots[i] == null) paths[i].setText(language.text(Key.UNSET));
+        }
+        for (int i = 0; i < filters.length; i++) filters[i].setText(language.filter(i));
+        updateStatus();
+        empty.setText(language.empty(currentFilter));
+        adapter.notifyDataSetChanged();
     }
 
     private void open(int i) {
@@ -157,7 +232,7 @@ public final class MainActivity extends Activity {
         try {
             startActivityForResult(pick, i);
         } catch (RuntimeException e) {
-            refresh(null, "无法打开系统文件选择器，请检查系统设置。", false);
+            refresh(null, Key.PICKER);
         }
     }
 
@@ -173,11 +248,11 @@ public final class MainActivity extends Activity {
         if (result != RESULT_OK || code < 0 || code > 1 || busy) return;
         try {
             setRoot(code, data.getData());
-            refresh(null, ready() ? "已选择两个文件夹，可以开始核对。" : Audit.READY, false);
+            refresh(null, ready() ? Key.SELECTED : Key.READY);
         } catch (RuntimeException e) {
             roots[code] = null;
-            paths[code].setText("尚未选择");
-            refresh(null, Audit.FAILED, false);
+            paths[code].setText(language.text(Key.UNSET));
+            refresh(null, Key.FAILED);
         }
     }
 
@@ -186,46 +261,50 @@ public final class MainActivity extends Activity {
     private void scan() {
         if (busy || !ready()) return;
         final Uri picks = roots[0], archive = roots[1];
-        refresh(null, Audit.BUSY, true);
+        refresh(null, Key.BUSY);
         worker.execute(() -> {
             try {
                 Audit.Report r = Audit.check(new Documents(getContentResolver(), picks).scan(),
                                              new Documents(getContentResolver(), archive).scan());
                 finishScan(r, r.status());
-            } catch (IOException e) {
-                finishScan(null, e.getMessage());
-            } catch (RuntimeException e) {
-                finishScan(null, Audit.FAILED);
+            } catch (IOException | RuntimeException e) {
+                finishScan(null, Language.error(e));
             }
         });
     }
 
-    private void finishScan(Audit.Report r, String message) {
+    private void finishScan(Audit.Report r, Key state) {
         runOnUiThread(() -> {
-            if (!isDestroyed() && !isFinishing()) refresh(r, message, false);
+            if (!isDestroyed() && !isFinishing()) refresh(r, state);
         });
     }
 
-    private void refresh(Audit.Report r, String message, boolean scanning) {
-        busy = scanning;
+    private void updateStatus() {
+        status.setText(language.text(message));
+        summary.setText(report == null ? language.text(Key.RESULTS) : language.summary(report));
+        start.setText(language.text(busy ? Key.BUSY : Key.START));
+    }
+
+    private void refresh(Audit.Report r, Key state) {
+        busy = state == Key.BUSY;
         report = r;
-        status.setText(message);
-        summary.setText(r == null ? "核对结果" : r.summary());
+        message = state;
+        updateStatus();
         for (Button b : choose) b.setEnabled(!busy);
         start.setEnabled(!busy && ready());
         start.setAlpha(start.isEnabled() ? 1f : .55f);
-        start.setText(busy ? "正在核对…" : "开始核对");
         filter(0);
     }
 
     private void filter(int which) {
+        currentFilter = which;
         for (int i = 0; i < filters.length; i++) {
             filters[i].setEnabled(report != null);
             filters[i].setSelected(i == which);
             filters[i].setBackground(surface(i == which ? 0xffcdece6 : WHITE));
         }
         adapter.rows = report == null ? Collections.emptyList() : report.filtered(which);
-        empty.setText(report == null ? "核对后将在这里显示结果" : "没有" + Audit.FILTERS[which] + "项");
+        empty.setText(language.empty(which));
         empty.setVisibility(adapter.rows.isEmpty() ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();
         list.setSelection(0);
@@ -244,7 +323,7 @@ public final class MainActivity extends Activity {
             cell.setPadding(dp(18), dp(12), dp(18), dp(12));
             Audit.Row row = getItem(i);
             cell.setTextColor(row.kind() == 1 ? 0xffac3535 : row.kind() == 2 ? 0xff905006 : TEAL);
-            cell.setText(row.toString());
+            cell.setText(language.row(row));
             return cell;
         }
     }

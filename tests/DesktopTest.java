@@ -1,3 +1,4 @@
+import cn.mccv.rawpick.Language;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -57,15 +58,20 @@ public class DesktopTest {
             check(app.start.isEnabled(), "not ready");
             app.start.doClick();
             check(!app.choose[0].isEnabled() && !app.start.isEnabled(), "busy controls");
+            app.language.setSelectedItem(Language.JA);
+            check(app.status.getText().equals(Language.JA.text(Language.Key.BUSY)), "switch while busy");
+            app.language.setSelectedItem(Language.EN);
+            check(!app.start.isEnabled() && app.start.getText().equals("Checking files…"), "still busy");
         });
         until(() -> app.start.isEnabled());
     }
 
     public static void main(String[] args) throws Exception {
         Path root = Files.createTempDirectory(Paths.get("."), "demo ");
-        Path picks = root.resolve("精选"), raw = root.resolve("原片"), empty = root.resolve("空目录");
-        String[] names = {"精选/山谷.JPG", "精选/湖面.jpeg", "精选/日落.jpg", "原片/山谷.NEF",
-                          "原片/卡一/日落.cr3", "原片/卡二/日落.cr3"};
+        Path picks = root.resolve("Picks"), raw = root.resolve("Archive"), empty = root.resolve("Empty");
+        Path setting = root.resolve("language");
+        String[] names = {"Picks/Lake.JPG", "Picks/River.jpeg", "Picks/Sunset.jpg", "Archive/Lake.NEF",
+                          "Archive/Card A/Sunset.cr3", "Archive/Card B/Sunset.cr3"};
         try {
             Files.createDirectory(empty);
             for (String name : names) {
@@ -75,23 +81,43 @@ public class DesktopTest {
             }
             SwingUtilities.invokeAndWait(() -> {
                 DesktopApp.theme();
-                app = new DesktopApp();
+                app = new DesktopApp(setting);
                 app.setVisible(true);
+                check(app.language.getSelectedItem() == Language.AUTO, "first launch");
+                app.language.setSelectedItem(Language.ZH_TW);
+                DesktopApp reopened = new DesktopApp(setting);
+                check(reopened.language.getSelectedItem() == Language.ZH_TW &&
+                        reopened.start.getText().equals("開始核對"), "restore on restart");
+                reopened.dispose();
+                app.language.setSelectedItem(Language.EN);
+                check(app.start.getText().equals("Check files"), "English");
                 check(!app.start.isEnabled(), "initial state");
-                check(app.start.getHeight() >= 44 && app.choose[0].getHeight() >= 44, "button size");
+                check(app.start.getHeight() >= 44 && app.choose[0].getHeight() >= 44 &&
+                        app.filters[1].getHeight() >= 44 && app.language.getHeight() >= 44, "control size");
             });
             pick(0, picks);
             pick(1, raw);
             runAudit();
             SwingUtilities.invokeAndWait(() -> {
                 check(app.results.getModel().getSize() == 3, "all");
-                check(app.summary.getText().contains("匹配 1   缺失 1   重名 1"), "summary");
+                check(app.summary.getText().contains("Matched 1   Missing 1   Multiple 1"), "summary");
                 for (int i : new int[]{1, 2}) {
                     app.filters[i].doClick();
                     check(app.results.getModel().getSize() == 1 &&
                           app.results.getModel().getElementAt(0).kind() == i, "filter");
                 }
+                for (Language lang : new Language[]{Language.ZH_CN, Language.ZH_TW, Language.JA, Language.EN}) {
+                    app.language.setSelectedItem(lang);
+                    check(app.filters[2].getText().equals(lang.filter(2)), "translated filter");
+                    check(app.status.getText().equals(lang.text(Language.Key.REVIEW)), "translated status");
+                    check(app.results.getModel().getSize() == 1, "filter retained");
+                    JTextArea cell = (JTextArea) app.results.getCellRenderer().getListCellRendererComponent(
+                            app.results, app.results.getModel().getElementAt(0), 0, false, false);
+                    check(cell.getText().startsWith(lang.filter(2)) && cell.getText().contains("Card B/"), "rows");
+                    check(Language.read(setting) == lang, "saved language");
+                }
                 app.filters[0].doClick();
+                check(app.results.getModel().getSize() == 3, "all retained");
             });
             if (args.length > 0) {
                 Robot robot = new Robot();
@@ -102,7 +128,13 @@ public class DesktopTest {
             pick(0, empty);
             SwingUtilities.invokeAndWait(() -> check(app.results.getModel().getSize() == 0, "stale rows"));
             runAudit();
-            SwingUtilities.invokeAndWait(() -> check(app.status.getText().contains("JPEG"), "empty"));
+            SwingUtilities.invokeAndWait(() -> {
+                check(app.status.getText().contains("No JPEG"), "empty");
+                app.language.setSelectedItem(Language.JA);
+                check(app.status.getText().equals(Language.JA.text(Language.Key.NO_JPEG)), "translated error");
+                app.language.setSelectedItem(Language.AUTO);
+                check(Language.read(setting) == Language.AUTO, "restore system");
+            });
             pick(0, picks);
             runAudit();
             SwingUtilities.invokeAndWait(() -> check(app.results.getModel().getSize() == 3, "recovery"));
@@ -110,7 +142,7 @@ public class DesktopTest {
         } finally {
             SwingUtilities.invokeAndWait(() -> { for (Window w : Window.getWindows()) w.dispose(); });
             for (String name : names) Files.deleteIfExists(root.resolve(name));
-            for (Path p : new Path[]{raw.resolve("卡一"), raw.resolve("卡二"), raw, picks, empty, root})
+            for (Path p : new Path[]{raw.resolve("Card A"), raw.resolve("Card B"), raw, picks, empty, setting, root})
                 Files.deleteIfExists(p);
         }
     }

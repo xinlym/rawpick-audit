@@ -1,14 +1,11 @@
 package cn.mccv.rawpick;
 
+import cn.mccv.rawpick.Language.Key;
 import java.io.IOException;
 import java.util.*;
 
 /** Input paths are relative to their own root, with '/' separators. */
 public final class Audit {
-    public static final String[] FILTERS = {"全部", "缺失", "重名"};
-    public static final String READY = "选择两个文件夹，只核对文件名。";
-    public static final String BUSY = "正在核对，请稍候…";
-    public static final String FAILED = "无法完整读取，请检查权限或重选文件夹。";
     private static final Set<String> JPEG = new HashSet<>(Arrays.asList("jpg", "jpeg"));
     private static final Set<String> RAW = new HashSet<>(Arrays.asList(
         "3fr", "arw", "cr2", "cr3", "crw", "dng", "erf", "fff", "iiq", "kdc", "mef",
@@ -64,15 +61,6 @@ public final class Audit {
         }
 
         public int kind() { return paths.isEmpty() ? 1 : paths.size() == 1 ? 0 : 2; }
-
-        public String toString() {
-            if (kind() == 0) return "匹配    " + pick + "\n原片    " + paths.get(0);
-            if (kind() == 1) return "缺失    " + pick;
-            StringBuilder s = new StringBuilder("重名    ").append(pick);
-            for (int i = 0; i < paths.size(); i++)
-                s.append("\n  •  ").append(paths.get(i)).append("  [").append(hints.get(i)).append(']');
-            return s.toString();
-        }
     }
 
     public static final class Report {
@@ -86,12 +74,8 @@ public final class Audit {
             return result;
         }
 
-        public String summary() {
-            return "共 " + rows.size() + " 张   匹配 " + unique + "   缺失 " + missing + "   重名 " + ambiguous;
-        }
-
-        public String status() {
-            return missing + ambiguous == 0 ? "核对完成，全部匹配。" : "核对完成，请复核缺失和重名项。";
+        public Key status() {
+            return missing + ambiguous == 0 ? Key.DONE : Key.REVIEW;
         }
     }
 
@@ -118,7 +102,7 @@ public final class Audit {
             }
             report.rows.add(new Row(pick, paths, hints.getOrDefault(key, Collections.emptyList())));
         }
-        if (report.rows.isEmpty()) throw new IOException("选片文件夹中没有 JPEG，请重新选择。");
+        if (report.rows.isEmpty()) throw new Language.Failure(Key.NO_JPEG);
         report.rows.sort((a, b) -> compare(a.pick, b.pick));
         return report;
     }

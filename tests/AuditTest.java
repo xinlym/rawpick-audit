@@ -63,10 +63,12 @@ public class AuditTest {
         r = Audit.check(Arrays.asList("a.jpg", "b.jpg", "c.jpg"),
                         Arrays.asList("a.nef", "c.arw", "c.dng"));
         eq(3, r.filtered(0).size());
-        eq("缺失    b.jpg", r.filtered(1).get(0).toString());
+        eq("b.jpg", r.filtered(1).get(0).pick);
         eq(1, r.filtered(2).size());
-        eq(true, r.filtered(2).get(0).toString().contains("c.dng  [c.dng]"));
-        eq("共 3 张   匹配 1   缺失 1   重名 1", r.summary());
+        eq(Arrays.asList("c.arw", "c.dng"), r.filtered(2).get(0).paths);
+        eq(1, r.unique);
+        eq(1, r.ambiguous);
+        eq(1, r.missing);
         System.out.println("AuditTest OK");
     }
 }

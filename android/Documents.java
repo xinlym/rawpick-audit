@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
+import cn.mccv.rawpick.Language.Key;
 import java.io.IOException;
 import java.util.List;
 
@@ -25,7 +26,7 @@ final class Documents implements TreeScan {
     }
 
     private static void requireComplete(Cursor cursor) throws IOException {
-        if (cursor == null) throw new IOException(Audit.FAILED);
+        if (cursor == null) throw new Language.Failure(Key.FAILED);
         Bundle extras = cursor.getExtras();
         TreeScan.requireComplete(extras.getBoolean(DocumentsContract.EXTRA_LOADING, false),
                 extras.get(DocumentsContract.EXTRA_ERROR) != null, cursor.getCount(),
@@ -43,14 +44,14 @@ final class Documents implements TreeScan {
             int count = c.getCount(), seen = 0;
             while (c.moveToNext()) {
                 String mime = c.getString(type);
-                if (Thread.currentThread().isInterrupted() || mime == null || mime.isEmpty()
-                        || c.isNull(flags) || (c.getInt(flags) & Document.FLAG_PARTIAL) != 0)
-                    throw new IOException(Audit.FAILED);
+                if (Thread.currentThread().isInterrupted()) throw new Language.Failure(Key.STOPPED);
+                if (mime == null || mime.isEmpty() || c.isNull(flags)) throw new Language.Failure(Key.INVALID);
+                if ((c.getInt(flags) & Document.FLAG_PARTIAL) != 0) throw new Language.Failure(Key.PARTIAL);
                 add.child(c.getString(id), c.getString(name), Document.MIME_TYPE_DIR.equals(mime));
                 seen++;
             }
             requireComplete(c);
-            if (seen != count || count != c.getCount()) throw new IOException(Audit.FAILED);
+            if (seen != count || count != c.getCount()) throw new Language.Failure(Key.PARTIAL);
         }
     }
 }

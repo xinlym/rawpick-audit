@@ -30,7 +30,7 @@ func launch() error {
 		return exec.Command(java, "-jar", jar).Start()
 	case "darwin":
 		java := filepath.Join(dir, "runtime", "Contents", "Home", "bin", "java")
-		return syscall.Exec(java, []string{java, "-Xdock:name=原片核对", "-jar", jar}, os.Environ())
+		return syscall.Exec(java, []string{java, "-Xdock:name=RawPick", "-jar", jar}, os.Environ())
 	default:
 		return fmt.Errorf("unsupported platform: %s", runtime.GOOS)
 	}
@@ -38,7 +38,7 @@ func launch() error {
 
 func main() {
 	if err := launch(); err != nil {
-		fmt.Fprintln(os.Stderr, "无法启动原片核对：", err)
+		fmt.Fprintln(os.Stderr, "Cannot start RawPick:", err)
 		os.Exit(1)
 	}
 }
