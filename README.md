@@ -146,4 +146,6 @@ zip -j build/base.apk build/dex/classes.dex
 
 <p align="center">
   <img src="docs/support.png" width="480" alt="微信或支付宝自愿打赏">
+  <br>
+  <a href="https://paypal.me/xinlym">Support via PayPal · 自愿打赏</a>
 </p>
