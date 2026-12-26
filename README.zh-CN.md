@@ -1,6 +1,6 @@
 # RawPick v2.2.0
 
-[English](README.md) · **简体中文** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
+**简体中文** · [English](README.en.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
 RawPick 按你选出的 JPEG 文件名查找 RAW 原片，遇到多张存储卡重复使用同一编号时，会列出所有候选，方便你逐一核对。
 
@@ -30,6 +30,18 @@ RawPick 按你选出的 JPEG 文件名查找 RAW 原片，遇到多张存储卡�
 3. 点击「开始核对」，完成后切换「全部」「缺失」「重名」查看结果。筛选只改变列表，统计和比例条始终覆盖全部选片。重新选择文件夹会清空上次结果。
 
 桌面版左侧选文件夹，右侧看结果。将鼠标悬停在文件夹名上可查看完整路径。安卓版点按文件夹名可展开路径或文档 ID。
+
+<p align="center">
+  <img src="docs/step-1.png" width="760" alt="简体中文界面，三张 JPEG 分别显示匹配、缺失和重名">
+  <br>
+  <em>核对三张 JPEG，先在「全部」中查看每张的结果（简体中文界面）。</em>
+</p>
+
+<p align="center">
+  <img src="docs/step-2.png" width="760" alt="简体中文界面，重名列表中 IMG_0043.JPG 对应卡 A 和卡 B 上的两条 RAW 路径">
+  <br>
+  <em>切换到「重名」，对照卡 A 和卡 B 上的两条原片路径（简体中文界面）。</em>
+</p>
 
 ### 三张选片的核对示例
 

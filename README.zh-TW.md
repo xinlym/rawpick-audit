@@ -1,6 +1,6 @@
 # RawPick v2.2.0
 
-[English](README.md) · [简体中文](README.zh-CN.md) · **繁體中文** · [日本語](README.ja.md)
+[简体中文](README.md) · [English](README.en.md) · **繁體中文** · [日本語](README.ja.md)
 
 RawPick 會依照你挑出的 JPEG 檔名尋找 RAW 原檔，碰到不同記憶卡的照片編號相同時，會列出所有可能的原檔供你核對。
 
@@ -30,6 +30,18 @@ RawPick 會依照你挑出的 JPEG 檔名尋找 RAW 原檔，碰到不同記憶�
 3. 按下「開始核對」。完成後可切換「全部」、「缺失」或「重名」。篩選只會改變清單內容，統計數字與比例圖仍涵蓋所有選片。重新選取資料夾會清除上次的結果。
 
 電腦版在左側選擇資料夾，右側查看結果。將滑鼠游標停在資料夾名稱上即可查看完整路徑。使用 Android 版時，輕觸資料夾名稱即可展開路徑或文件 ID。
+
+<p align="center">
+  <img src="docs/step-1.png" width="760" alt="簡體中文介面，三張 JPEG 的核對結果分別為相符、缺失和重名">
+  <br>
+  <em>核對完成後，在「全部」查看三張 JPEG 的結果（簡體中文介面）。</em>
+</p>
+
+<p align="center">
+  <img src="docs/step-2.png" width="760" alt="簡體中文介面，篩選後只列出 IMG_0043.JPG 在記憶卡 A 和 B 上的兩個原檔路徑">
+  <br>
+  <em>切換到「重名」，比對兩張記憶卡上同名原檔的路徑（簡體中文介面）。</em>
+</p>
 
 ### 以三張選片為例
 
