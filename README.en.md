@@ -15,10 +15,10 @@ RawPick finds RAW originals by matching the filenames of your selected JPEGs and
 | SHA-256 checksums | [SHA256SUMS](https://github.com/xinlym/rawpick-audit/releases/download/v2.2.0/SHA256SUMS) | Compare your download’s SHA-256 hash with the entry for its filename. |
 
 <p align="center">
-  <img src="docs/desktop.png" width="800" alt="RawPick on desktop with folder selection on the left and match results on the right">
+  <img src="docs/screens/en/desktop.png" width="800" alt="RawPick desktop start screen with two folder selectors and an empty results pane">
 </p>
 <p align="center">
-  <img src="docs/android.png" width="260" alt="RawPick on Android showing the selected folders, totals and candidate paths">
+  <img src="docs/screens/en/android.png" width="260" alt="RawPick on Android before either folder is selected, with all counts at zero">
 </p>
 
 Keep the desktop launcher, `RawPick.jar` and the bundled `runtime` together. The desktop builds have no commercial code signature, and Apple has not notarized the Mac app. If Windows or macOS warns about the publisher or blocks the app, check the download source and checksum before proceeding. Keep system protections enabled.
@@ -32,15 +32,15 @@ Keep the desktop launcher, `RawPick.jar` and the bundled `runtime` together. The
 On desktop, choose folders on the left and review results on the right. Hover over a folder name to see its full path. On Android, tap the name to expand the path or document ID.
 
 <p align="center">
-  <img src="docs/step-1.png" width="760" alt="Simplified Chinese interface showing three JPEGs with one match, one missing file and one filename with multiple matches">
+  <img src="docs/screens/en/step-1.png" width="760" alt="Three JPEGs with one match, one missing RAW and one JPEG with multiple RAW candidates">
   <br>
-  <em>Check all three JPEGs in the All view (Simplified Chinese interface).</em>
+  <em>Select All to review the results for all three JPEGs.</em>
 </p>
 
 <p align="center">
-  <img src="docs/step-2.png" width="760" alt="Simplified Chinese interface showing only IMG_0043.JPG and its RAW candidates on Card A and Card B">
+  <img src="docs/screens/en/step-2.png" width="760" alt="Only IMG_0043.JPG remains, with one IMG_0043.CR3 on Card A and another on Card B">
   <br>
-  <em>Select Multiple to compare the two RAW paths on Card A and Card B (Simplified Chinese interface).</em>
+  <em>Select Multiple to compare the paths to IMG_0043.CR3 on the two cards.</em>
 </p>
 
 ### Example with three picks

@@ -15,10 +15,10 @@ RawPick 會依照你挑出的 JPEG 檔名尋找 RAW 原檔，碰到不同記憶�
 | SHA-256 檢查碼 | [SHA256SUMS](https://github.com/xinlym/rawpick-audit/releases/download/v2.2.0/SHA256SUMS) | 找到相同檔名，比對下載檔案的 SHA-256 雜湊值。 |
 
 <p align="center">
-  <img src="docs/desktop.png" width="800" alt="原片核對電腦版，左側可選擇資料夾，右側列出核對結果">
+  <img src="docs/screens/zh-TW/desktop.png" width="800" alt="原片核對電腦版啟動畫面，左側可選取 JPEG 和 RAW 資料夾，右側尚無核對結果">
 </p>
 <p align="center">
-  <img src="docs/android.png" width="260" alt="原片核對 Android 版，顯示選取的資料夾、統計數字和原檔路徑">
+  <img src="docs/screens/zh-TW/android.png" width="260" alt="原片核對 Android 版啟動畫面，尚未選取資料夾，各項統計均為零">
 </p>
 
 電腦版已附執行環境，請將啟動程式、`RawPick.jar` 和 `runtime` 留在同一個目錄。電腦版沒有商用程式碼簽章，Mac 版也未經 Apple 公證。若 Windows 或 macOS 提示發行者不明或阻擋程式執行，請先確認下載來源並比對檢查碼，勿關閉系統的安全防護。
@@ -32,15 +32,15 @@ RawPick 會依照你挑出的 JPEG 檔名尋找 RAW 原檔，碰到不同記憶�
 電腦版在左側選擇資料夾，右側查看結果。將滑鼠游標停在資料夾名稱上即可查看完整路徑。使用 Android 版時，輕觸資料夾名稱即可展開路徑或文件 ID。
 
 <p align="center">
-  <img src="docs/step-1.png" width="760" alt="簡體中文介面，三張 JPEG 的核對結果分別為相符、缺失和重名">
+  <img src="docs/screens/zh-TW/step-1.png" width="760" alt="三張 JPEG 的核對結果分別為相符、缺失和重名">
   <br>
-  <em>核對完成後，在「全部」查看三張 JPEG 的結果（簡體中文介面）。</em>
+  <em>在「全部」查看三張 JPEG 的核對結果。</em>
 </p>
 
 <p align="center">
-  <img src="docs/step-2.png" width="760" alt="簡體中文介面，篩選後只列出 IMG_0043.JPG 在記憶卡 A 和 B 上的兩個原檔路徑">
+  <img src="docs/screens/zh-TW/step-2.png" width="760" alt="篩選後只顯示 IMG_0043.JPG，記憶卡 A 和 B 各有一個 IMG_0043.CR3">
   <br>
-  <em>切換到「重名」，比對兩張記憶卡上同名原檔的路徑（簡體中文介面）。</em>
+  <em>切換到「重名」，比對兩張記憶卡上 IMG_0043.CR3 的路徑。</em>
 </p>
 
 ### 以三張選片為例

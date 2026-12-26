@@ -15,10 +15,10 @@ RawPick は、選んだ JPEG のファイル名をもとに RAW 原本を探し�
 | SHA-256 チェックサム | [SHA256SUMS](https://github.com/xinlym/rawpick-audit/releases/download/v2.2.0/SHA256SUMS) | ダウンロードしたファイルの SHA-256 ハッシュ値を、同じファイル名の行と照合します。 |
 
 <p align="center">
-  <img src="docs/desktop.png" width="800" alt="RawPick デスクトップ版の画面。左側にフォルダの選択欄、右側に照合結果が表示されている様子">
+  <img src="docs/screens/ja/desktop.png" width="800" alt="RawPick デスクトップ版の起動画面。左側に JPEG と RAW のフォルダ選択欄があり、右側は照合待ちの状態">
 </p>
 <p align="center">
-  <img src="docs/android.png" width="260" alt="RawPick Android 版で選択したフォルダ、集計結果、候補のパスを表示した画面">
+  <img src="docs/screens/ja/android.png" width="260" alt="RawPick Android 版の起動画面。フォルダはどちらも未選択で、各項目は 0 件">
 </p>
 
 デスクトップ版には実行環境が付属しています。起動プログラム、`RawPick.jar`、`runtime` は同じフォルダに置いてください。デスクトップ版には商用のコード署名がなく、Mac 版は Apple の公証を受けていません。Windows や macOS で発行元に関する警告が出たり、起動がブロックされたりした場合は、入手先とチェックサムを確認してください。システムの保護機能は無効にしないでください。
@@ -32,15 +32,15 @@ RawPick は、選んだ JPEG のファイル名をもとに RAW 原本を探し�
 デスクトップ版では左側でフォルダを選び、右側で結果を確認します。フォルダ名にマウスポインターを合わせるとフルパスが表示されます。Android 版ではフォルダ名をタップすると、パスまたはドキュメント ID を確認できます。
 
 <p align="center">
-  <img src="docs/step-1.png" width="760" alt="簡体字中国語の画面で、JPEG 3 枚の照合結果が一致、未検出、重複の各 1 件になっている様子">
+  <img src="docs/screens/ja/step-1.png" width="760" alt="JPEG 3 枚の照合結果。一致、未検出、重複がそれぞれ 1 件">
   <br>
-  <em>「すべて」で JPEG 3 枚の照合結果を確認します（画面は簡体字中国語）。</em>
+  <em>「すべて」で JPEG 3 枚の照合結果を確認します。</em>
 </p>
 
 <p align="center">
-  <img src="docs/step-2.png" width="760" alt="簡体字中国語の画面で、IMG_0043.JPG に対応するカード A とカード B の RAW ファイルのパスだけを表示した状態">
+  <img src="docs/screens/ja/step-2.png" width="760" alt="絞り込み後の一覧に IMG_0043.JPG だけが残り、カード A とカード B の IMG_0043.CR3 が候補として並ぶ画面">
   <br>
-  <em>「重複」に絞り込み、2 枚のカードにある同名の RAW ファイルのパスを見比べます（画面は簡体字中国語）。</em>
+  <em>「重複」に絞り込み、2 枚のカードにある IMG_0043.CR3 のパスを見比べます。</em>
 </p>
 
 ### JPEG を 3 枚選んだ場合の例
